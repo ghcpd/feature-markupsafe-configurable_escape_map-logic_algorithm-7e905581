@@ -9,11 +9,11 @@ The mapping is applied sequentially via :func:`str.replace` calls.
 # entity ampersands introduced by later replacements are not
 # double-escaped.
 _ESCAPE_MAP: dict[str, str] = {
+    "&": "&amp;",
     ">": "&gt;",
     "<": "&lt;",
     "'": "&#39;",
     '"': "&#34;",
-    "&": "&amp;",
 }
 
 
