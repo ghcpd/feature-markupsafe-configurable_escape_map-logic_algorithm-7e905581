@@ -1,0 +1,62 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: pallets/markupsafe
+- Local repo: /tmp/bugbash_feature-markupsafe-configurable_escape_map-logic_algorithm-7e905581_goldeneye_1en_1mjx/repo  (read & edit files here)
+- Docker container: bugbash-ca8c5f7b  (test here, repo mounted at /repo)
+
+## Problem Statement
+## HTML escaping is double-encoding entities when a string has mixed special characters
+
+I just upgraded MarkupSafe to the latest development version and I'm seeing really weird output from `escape()`. If I escape a string that contains angle brackets or quotes *together with* an ampersand, the output comes back garbled — it looks like the HTML entities are getting escaped a second time.
+
+For example:
+
+```python
+from markupsafe import escape
+print(escape('5 > 3 & 2 < 7'))
+```
+
+I'd expect something like `5 &gt; 3 &amp; 2 &lt; 7` but instead I'm getting `5 &amp;gt; 3 &amp; 2 &amp;lt; 7`. The `&gt;` and `&lt;` entities have their ampersands escaped again so they show up as literal text in the browser instead of being rendered as `>` and `<`.
+
+Strings with *only* ampersands or *only* angle brackets work fine — it's specifically when you mix them together that things break. So `escape('a & b')` gives `a &amp; b` (correct), and `escape('<tag>')` gives... actually wait, that one might be wrong too, I'm getting `&amp;lt;tag&amp;gt;` now that I look more carefully.
+
+This is completely breaking my Flask app — all user-submitted content that contains HTML is rendering as a mess of `&amp;` codes in the browser. My users are complaining that form submissions look corrupted.
+
+Environment:
+- Python 3.12.3
+- Ubuntu 22.04
+- Using the pure-Python fallback (no C extension compiled)
+- Flask 3.0
+- Jinja2 3.1.4
+
+Could this be related to some Python 3.12 string handling change? Or maybe a locale/encoding issue? I recently switched from Python 3.11 where everything was working fine.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-ca8c5f7b bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-markupsafe-configurable_escape_map-logic_algorithm-7e905581_goldeneye_1en_1mjx/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-ca8c5f7b bash -c "cd /repo && python3 -m pytest tests/test_escape.py::test_escape[markupsafe._native-&><'"\U0001f37a xyz-&amp;&gt;&lt;&#39;&#34;\U0001f37a xyz] tests/test_escape.py::test_escape[markupsafe._native-&><'"\u3053\u3093\u3070\u3093\u306f-&amp;&gt;&lt;&#39;&#34;\u3053\u3093\u3070\u3093\u306f] tests/test_escape.py::test_escape[markupsafe._native-&><'"efgh-&amp;&gt;&lt;&#39;&#34;efgh] tests/test_escape.py::test_escape[markupsafe._native-\U0001f363\U0001f362&><'"-\U0001f363\U0001f362&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-\U0001f363\U0001f362&><'"\U0001f37a xyz-\U0001f363\U0001f362&amp;&gt;&lt;&#39;&#34;\U0001f37a xyz] tests/test_escape.py::test_escape[markupsafe._native-\u3053\u3093\u306b\u3061\u306f&><'"-\u3053\u3093\u306b\u3061\u306f&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-\u3053\u3093\u306b\u3061\u306f&><'"\u3053\u3093\u3070\u3093\u306f-\u3053\u3093\u306b\u3061\u306f&amp;&gt;&lt;&#39;&#34;\u3053\u3093\u3070\u3093\u306f] tests/test_escape.py::test_escape[markupsafe._native-abcd&><'"-abcd&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-abcd&><'"efgh-abcd&amp;&gt;&lt;&#39;&#34;efgh] tests/test_markupsafe.py::test_dict_interpol[markupsafe._native] tests/test_markupsafe.py::test_escape_silent[markupsafe._native] tests/test_markupsafe.py::test_escaping[markupsafe._native] tests/test_markupsafe.py::test_format[markupsafe._native] tests/test_markupsafe.py::test_format_map[markupsafe._native] tests/test_markupsafe.py::test_string_interpolation[markupsafe._native-<em>%(username)s</em>-data1-<em>&lt;bad user&gt;</em>] tests/test_markupsafe.py::test_string_interpolation[markupsafe._native-<em>%s</em>-<bad user>-<em>&lt;bad user&gt;</em>] tests/test_markupsafe.py::test_tuple_interpol[markupsafe._native] -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-markupsafe-configurable_escape_map-logic_algorithm-7e905581_goldeneye_1en_1mjx/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-markupsafe-configurable_escape_map-logic_algorithm-7e905581_goldeneye_1en_1mjx/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-ca8c5f7b bash -c "cd /repo && python3 -m pytest tests/test_escape.py::test_escape[markupsafe._native-&><'"\U0001f37a xyz-&amp;&gt;&lt;&#39;&#34;\U0001f37a xyz] tests/test_escape.py::test_escape[markupsafe._native-&><'"\u3053\u3093\u3070\u3093\u306f-&amp;&gt;&lt;&#39;&#34;\u3053\u3093\u3070\u3093\u306f] tests/test_escape.py::test_escape[markupsafe._native-&><'"efgh-&amp;&gt;&lt;&#39;&#34;efgh] tests/test_escape.py::test_escape[markupsafe._native-\U0001f363\U0001f362&><'"-\U0001f363\U0001f362&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-\U0001f363\U0001f362&><'"\U0001f37a xyz-\U0001f363\U0001f362&amp;&gt;&lt;&#39;&#34;\U0001f37a xyz] tests/test_escape.py::test_escape[markupsafe._native-\u3053\u3093\u306b\u3061\u306f&><'"-\u3053\u3093\u306b\u3061\u306f&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-\u3053\u3093\u306b\u3061\u306f&><'"\u3053\u3093\u3070\u3093\u306f-\u3053\u3093\u306b\u3061\u306f&amp;&gt;&lt;&#39;&#34;\u3053\u3093\u3070\u3093\u306f] tests/test_escape.py::test_escape[markupsafe._native-abcd&><'"-abcd&amp;&gt;&lt;&#39;&#34;] tests/test_escape.py::test_escape[markupsafe._native-abcd&><'"efgh-abcd&amp;&gt;&lt;&#39;&#34;efgh] tests/test_markupsafe.py::test_dict_interpol[markupsafe._native] tests/test_markupsafe.py::test_escape_silent[markupsafe._native] tests/test_markupsafe.py::test_escaping[markupsafe._native] tests/test_markupsafe.py::test_format[markupsafe._native] tests/test_markupsafe.py::test_format_map[markupsafe._native] tests/test_markupsafe.py::test_string_interpolation[markupsafe._native-<em>%(username)s</em>-data1-<em>&lt;bad user&gt;</em>] tests/test_markupsafe.py::test_string_interpolation[markupsafe._native-<em>%s</em>-<bad user>-<em>&lt;bad user&gt;</em>] tests/test_markupsafe.py::test_tuple_interpol[markupsafe._native] -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_feature-markupsafe-configurable_escape_map-logic_algorithm-7e905581_goldeneye_1en_1mjx/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
